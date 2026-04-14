@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Student Course System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="max-width: 400px; margin: 50px auto;">
+            <h2>Create an Account</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" required placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="Create a password">
+                </div>
+                <button type="submit" class="btn">Register</button>
+            </form>
+            <p id="message" class="error-message"></p>
+            <p id="success-message" class="success-message"></p>
+            <a href="/login.html" class="link">Already have an account? Login here</a>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const msgEl = document.getElementById('message');
+            const sucEl = document.getElementById('success-message');
+            
+            msgEl.style.display = 'none';
+            sucEl.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) throw new Error(data.message || 'Registration failed');
+                
+                sucEl.textContent = 'Registration successful! Redirecting to login...';
+                sucEl.style.display = 'block';
+                setTimeout(() => window.location.href = '/login.html', 1500);
+            } catch (error) {
+                msgEl.textContent = error.message;
+                msgEl.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

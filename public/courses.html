@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Courses - University Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="wrapper">
+        <!-- Sidebar -->
+        <nav id="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-university me-2"></i>UniPortal</h3>
+            </div>
+            <ul class="list-unstyled components">
+                <li><a href="/dashboard"><i class="fas fa-home me-2"></i> Dashboard</a></li>
+                <li class="active"><a href="/courses"><i class="fas fa-book me-2"></i> All Courses</a></li>
+                <li><a href="/mycourses"><i class="fas fa-user-graduate me-2"></i> My Courses</a></li>
+                <li><a href="/profile"><i class="fas fa-user me-2"></i> Profile</a></li>
+                <li><a href="/settings"><i class="fas fa-cog me-2"></i> Settings</a></li>
+            </ul>
+        </nav>
+
+        <!-- Page Content -->
+        <div id="content">
+            <div class="top-navbar">
+                <h4 class="mb-0 text-dark">Course Catalog</h4>
+                <div>
+                    <span id="welcomeMsg" class="user-info me-3"></span>
+                </div>
+            </div>
+
+            <p id="statusMsg" class="success-message" style="display: none;"></p>
+
+            <div class="card-panel">
+                <div class="row" id="courseGrid">
+                    <p>Loading course catalog...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userId = localStorage.getItem('userId');
+        const userName = localStorage.getItem('userName');
+        if (!userId) window.location.href = '/login.html';
+        document.getElementById('welcomeMsg').textContent = `${userName}`;
+
+        async function initCourses() {
+            try {
+                const res = await fetch('/api/courses');
+                const data = await res.json();
+                
+                const grid = document.getElementById('courseGrid');
+                grid.innerHTML = '';
+
+                data.courses.forEach(course => {
+                    const isReg = course.enrolledStudents.includes(userId);
+                    grid.innerHTML += `
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm border-0 border-top border-4 border-primary">
+                                <div class="card-body">
+                                    <h5 class="card-title">${course.title}</h5>
+                                    <h6 class="card-subtitle mb-2 text-muted">Prof. ${course.instructor}</h6>
+                                    <p class="card-text">${course.description}</p>
+                                    <p class="mb-3 text-muted"><small>Seats filled: ${course.enrolledStudents.length} / ${course.capacity}</small></p>
+                                    <button class="btn ${isReg ? 'btn-secondary' : 'btn-primary'} w-100" 
+                                        ${isReg ? 'disabled' : `onclick="registerCourse('${course._id}')"`}>
+                                        ${isReg ? 'Already Registered' : 'Enroll Now'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function registerCourse(courseId) {
+            const statusMsg = document.getElementById('statusMsg');
+            try {
+                const res = await fetch('/api/courses/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, courseId })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message);
+                
+                statusMsg.textContent = 'Enrolled successfully!';
+                statusMsg.style.display = 'block';
+                statusMsg.className = 'success-message';
+                setTimeout(() => statusMsg.style.display = 'none', 3000);
+                initCourses();
+            } catch (err) {
+                statusMsg.textContent = err.message;
+                statusMsg.style.display = 'block';
+                statusMsg.className = 'error-message';
+            }
+        }
+
+        initCourses();
+    </script>
+</body>
+</html>
